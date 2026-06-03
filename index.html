@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Sleep — Alarma Inteligente</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0b;
+      --surface: #111113;
+      --border: rgba(255,255,255,0.07);
+      --text: #f0eeea;
+      --muted: #6b6a67;
+      --accent: #3b7bff;
+      --accent-dim: rgba(59,123,255,0.12);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 1.25rem 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,10,11,0.85);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .nav-tag {
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8rem 2rem 4rem;
+      position: relative;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(ellipse, rgba(59,123,255,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      animation: fadein 0.8s ease 0.2s forwards;
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(3.5rem, 9vw, 7rem);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.3em;
+      opacity: 0;
+      animation: fadein 0.9s ease 0.35s forwards;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--muted);
+    }
+
+    .hero-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.8;
+      max-width: 380px;
+      margin: 1.75rem auto 3rem;
+      opacity: 0;
+      animation: fadein 0.9s ease 0.5s forwards;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.9rem 2rem;
+      border-radius: 2px;
+      transition: background 0.2s, transform 0.15s;
+      opacity: 0;
+      animation: fadein 0.9s ease 0.65s forwards;
+    }
+
+    .btn-download:hover { background: #5590ff; transform: translateY(-1px); }
+    .btn-download:active { transform: translateY(0); }
+
+    .btn-download svg { width: 14px; height: 14px; }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--muted);
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadein 1s ease 1.2s forwards;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(to bottom, var(--muted), transparent);
+      animation: scrollpulse 2s ease-in-out infinite;
+    }
+
+    /* FEATURES */
+    .section {
+      padding: 7rem 2rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 3.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+
+    .feature {
+      background: var(--bg);
+      padding: 2rem 1.75rem;
+      transition: background 0.2s;
+    }
+
+    .feature:hover { background: var(--surface); }
+
+    .feature-num {
+      font-size: 0.65rem;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      margin-bottom: 1.25rem;
+    }
+
+    .feature h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.15rem;
+      font-weight: 400;
+      margin-bottom: 0.6rem;
+      line-height: 1.2;
+    }
+
+    .feature p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    /* SPEC */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+
+    .spec-item {
+      background: var(--bg);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+    }
+
+    .spec-key {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .spec-val {
+      font-size: 0.72rem;
+      color: var(--text);
+      text-align: right;
+    }
+
+    /* CTA FINAL */
+    .cta-block {
+      text-align: center;
+      padding: 6rem 2rem 8rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .cta-block h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 400;
+      line-height: 1.1;
+      margin-bottom: 2rem;
+    }
+
+    .cta-block h2 em { font-style: italic; color: var(--muted); }
+
+    footer {
+      padding: 1.5rem 2.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    footer span { font-size: 0.68rem; color: var(--muted); }
+
+    footer a {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: 0.05em;
+      transition: color 0.2s;
+    }
+
+    footer a:hover { color: var(--text); }
+
+    @keyframes fadein { to { opacity: 1; } }
+    @keyframes scrollpulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    @media (max-width: 600px) {
+      nav { padding: 1rem 1.25rem; }
+      .spec-grid { grid-template-columns: 1fr; }
+      footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a class="logo" href="#">Deep Sleep</a>
+    <span class="nav-tag">v1.0 — Windows</span>
+  </nav>
+
+  <section class="hero">
+    <p class="eyebrow">Alarma inteligente</p>
+    <h1>Duerme.<br><em>Despierta bien.</em></h1>
+    <p class="hero-sub">
+      Deep Sleep calcula los momentos óptimos de tu ciclo de sueño para que te despiertes descansado, no agotado.
+    </p>
+    <a class="btn-download" href="https://github.com/Pacan14/Deepsleep/raw/main/dist/deep_sleep.exe" download>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M8 2v8M5 7l3 3 3-3M2 12h12"/>
+      </svg>
+      Descargar .exe — Windows
+    </a>
+    <div class="scroll-hint">
+      <span>scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <div class="section">
+    <div class="section-label">Funcionalidades</div>
+    <div class="features">
+      <div class="feature">
+        <div class="feature-num">01</div>
+        <h3>Ciclos de sueño</h3>
+        <p>Calcula automáticamente las horas ideales para acostarte según la hora que quieres despertar.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-num">02</div>
+        <h3>Alarma persistente</h3>
+        <p>Sistema de alerta sonora escalonada que garantiza que te despiertes, con snooze inteligente incluido.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-num">03</div>
+        <h3>Video de relajación</h3>
+        <p>Reproduce contenido audiovisual antes de dormir para facilitar la desconexión mental y reducir el estrés.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-num">04</div>
+        <h3>Historial y estadísticas</h3>
+        <p>Registra tus sesiones de sueño y muestra un gráfico semanal para visualizar tus hábitos de descanso.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-num">05</div>
+        <h3>Sistema de progreso</h3>
+        <p>Desbloquea logros y sube de rango conforme mantienes hábitos de sueño saludables y constantes.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-num">06</div>
+        <h3>Modo oscuro nativo</h3>
+        <p>Interfaz diseñada para entornos de baja iluminación, cómoda para los ojos antes y después de dormir.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="padding-top: 0;">
+    <div class="section-label">Especificaciones</div>
+    <div class="spec-grid">
+      <div class="spec-item"><span class="spec-key">Plataforma</span><span class="spec-val">Windows 10 / 11</span></div>
+      <div class="spec-item"><span class="spec-key">Formato</span><span class="spec-val">.exe portable</span></div>
+      <div class="spec-item"><span class="spec-key">Tamaño</span><span class="spec-val">~65 MB</span></div>
+      <div class="spec-item"><span class="spec-key">Instalación</span><span class="spec-val">Sin instalador</span></div>
+      <div class="spec-item"><span class="spec-key">Lenguaje</span><span class="spec-val">Python + CustomTkinter</span></div>
+      <div class="spec-item"><span class="spec-key">Código fuente</span><span class="spec-val"><a href="https://github.com/Pacan14/Deepsleep" target="_blank" style="color:var(--accent); text-decoration:none;">GitHub</a></span></div>
+    </div>
+  </div>
+
+  <div class="cta-block">
+    <h2>Tu cuerpo tiene<br><em>sus propios ritmos.</em></h2>
+    <a class="btn-download" href="https://github.com/Pacan14/Deepsleep/raw/main/dist/deep_sleep.exe" download>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M8 2v8M5 7l3 3 3-3M2 12h12"/>
+      </svg>
+      Descargar gratis
+    </a>
+  </div>
+
+  <footer>
+    <span>© 2026 Deep Sleep — David Gamba, Kevin Sanabria, Víctor Fernández</span>
+    <a href="https://github.com/Pacan14/Deepsleep" target="_blank">Ver en GitHub →</a>
+  </footer>
+
+</body>
+</html>
